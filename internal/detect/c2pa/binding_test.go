@@ -16,7 +16,7 @@ import (
 func appendStore(t *testing.T, body []byte, build func(hash map[string]any) []byte) ([]byte, Extent) {
 	t.Helper()
 	size := 0
-	for pass := 0; pass < 6; pass++ {
+	for range 6 {
 		padded := append(append([]byte{}, body...), make([]byte, size)...)
 		store := build(dataHash(padded, [2]int{len(body), len(body) + size}))
 		if len(store) == size {

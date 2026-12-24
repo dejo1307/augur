@@ -294,7 +294,7 @@ func concealedBy(startTag string) (how string, severe, found bool) {
 
 // hasBareAttr reports whether a start tag carries an attribute with no value.
 func hasBareAttr(startTag, name string) bool {
-	for _, field := range strings.Fields(strings.Trim(startTag, "<>/")) {
+	for field := range strings.FieldsSeq(strings.Trim(startTag, "<>/")) {
 		if strings.EqualFold(field, name) {
 			return true
 		}

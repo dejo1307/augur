@@ -236,10 +236,7 @@ func WalkWebP(data []byte) (Walk, error) {
 	w.Blocks = append(w.Blocks, Block{Kind: "RIFF", Offset: 0, Length: 12, Essential: true})
 
 	riffSize := int(binary.LittleEndian.Uint32(data[4:8]))
-	end := 8 + riffSize
-	if end > len(data) {
-		end = len(data)
-	}
+	end := min(8+riffSize, len(data))
 
 	i := 12
 	for i+8 <= end {

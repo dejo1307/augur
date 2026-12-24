@@ -336,7 +336,7 @@ func TestRotatingExoticSpacesAreAPattern(t *testing.T) {
 	// codepoint saw three piles of two or three and nothing crossed the line.
 	marks := []string{"\u00a0", "\u202f", "\u200a"}
 	var b strings.Builder
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		fmt.Fprintf(&b, "This is line %d of an ordinary looking%sdocument about quarterly results.\n",
 			i+1, marks[i%len(marks)])
 	}
@@ -354,7 +354,7 @@ func TestRotatingExoticSpacesAreAPattern(t *testing.T) {
 func TestRotatingZeroWidthCharactersAreAPattern(t *testing.T) {
 	marks := []string{"\u200b", "\u200c", "\u200d"}
 	var b strings.Builder
-	for i := 0; i < 9; i++ {
+	for i := range 9 {
 		fmt.Fprintf(&b, "Revenue for region %d held flat against%sthe prior period.\n",
 			i+1, marks[i%len(marks)])
 	}
@@ -373,7 +373,7 @@ func TestRotationAcrossCharacterFamiliesIsAPattern(t *testing.T) {
 	// where the blind spot is.
 	marks := []string{"\u200b", "\u00a0"}
 	var b strings.Builder
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		fmt.Fprintf(&b, "Clause %d of this agreement is binding on%sboth of the parties named.\n",
 			i+1, marks[i%len(marks)])
 	}

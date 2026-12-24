@@ -316,10 +316,10 @@ func corpus(t *testing.T) [][]byte {
 	}
 
 	generated := make([][]byte, 0, 800)
-	for i := 0; i < 800; i++ {
+	for range 800 {
 		var b strings.Builder
 		n := rng.Intn(120)
-		for j := 0; j < n; j++ {
+		for range n {
 			if rng.Intn(12) == 0 {
 				b.WriteString(payloads[rng.Intn(len(payloads))]())
 				continue

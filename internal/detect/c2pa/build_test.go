@@ -259,7 +259,7 @@ func storeFor(t *testing.T, generator, sourceType string, bulk int, file []byte,
 func SettleStore(t *testing.T, embed func(store []byte) (file []byte, at [2]int), generator, sourceType string) []byte {
 	t.Helper()
 	size := 0
-	for pass := 0; pass < 8; pass++ {
+	for range 8 {
 		file, at := embed(make([]byte, size))
 		store := StoreFor(t, generator, sourceType, file, at)
 		if len(store) == size {

@@ -400,8 +400,8 @@ func linkCarrier(data []byte) (carrier, bool) {
 // manifestReference reads what a manifest block points at: a data: URI carrying
 // the store, or a URL naming where it is kept.
 func manifestReference(ref string) (store []byte, url string) {
-	if i := strings.Index(ref, dataURIPrefix); i >= 0 {
-		if decoded, err := decodeBase64(ref[i+len(dataURIPrefix):]); err == nil {
+	if _, after, ok := strings.Cut(ref, dataURIPrefix); ok {
+		if decoded, err := decodeBase64(after); err == nil {
 			return decoded, ""
 		}
 		return nil, ""

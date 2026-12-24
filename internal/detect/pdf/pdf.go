@@ -429,13 +429,13 @@ func objectEnd(data []byte, from int) int {
 // dictAndStream splits an object's body into its dictionary and its stream,
 // inflating the stream when it is deflated.
 func dictAndStream(body []byte) (string, []byte) {
-	k := bytes.Index(body, []byte("stream"))
-	if k < 0 {
+	before, after, ok := bytes.Cut(body, []byte("stream"))
+	if !ok {
 		return string(body), nil
 	}
-	dict := string(body[:k])
+	dict := string(before)
 
-	raw := body[k+len("stream"):]
+	raw := after
 	raw = bytes.TrimLeft(raw, "\r\n")
 	if end := bytes.Index(raw, []byte("endstream")); end >= 0 {
 		raw = raw[:end]
@@ -516,11 +516,11 @@ func severityOfInfo(rows []finding.KV) finding.Severity {
 // dictString reads a string value out of a dictionary: `/Author (Jane Doe)` or
 // `/Author <FEFF004A...>`.
 func dictString(dict, key string) (string, bool) {
-	i := strings.Index(dict, key)
-	if i < 0 {
+	_, after, ok := strings.Cut(dict, key)
+	if !ok {
 		return "", false
 	}
-	rest := strings.TrimLeft(dict[i+len(key):], " \t\r\n")
+	rest := strings.TrimLeft(after, " \t\r\n")
 	switch {
 	case strings.HasPrefix(rest, "("):
 		s, _, ok := literalString(rest, 0)
@@ -823,16 +823,16 @@ func xmpRows(packet []byte) []finding.KV {
 }
 
 func between(s, open, close string) string {
-	i := strings.Index(s, open)
-	if i < 0 {
+	_, after, ok := strings.Cut(s, open)
+	if !ok {
 		return ""
 	}
-	rest := s[i+len(open):]
-	j := strings.Index(rest, close)
-	if j < 0 {
+	rest := after
+	before0, _, ok0 := strings.Cut(rest, close)
+	if !ok0 {
 		return ""
 	}
-	return rest[:j]
+	return before0
 }
 
 func stripXMLTags(s string) string {

@@ -137,17 +137,11 @@ func (d Hidden) report(r detect.Region, run run) finding.Finding {
 // a renderer can show a finding in place. Bounded, and cut on rune boundaries.
 func contextAround(s string, at, length int) string {
 	const pad = 48
-	start := at - pad
-	if start < 0 {
-		start = 0
-	}
+	start := max(at-pad, 0)
 	for start < at && !utf8.RuneStart(s[start]) {
 		start++
 	}
-	end := at + length + pad
-	if end > len(s) {
-		end = len(s)
-	}
+	end := min(at+length+pad, len(s))
 	for end < len(s) && !utf8.RuneStart(s[end]) {
 		end++
 	}

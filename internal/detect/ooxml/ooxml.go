@@ -369,13 +369,13 @@ func splitRuns(s string) []string {
 // off. `<w:vanish w:val="0"/>` is how a style says *not* hidden, and reading it as
 // hidden would report every document that ever turned the setting off.
 func hasEnabled(props, tag string) bool {
-	i := strings.Index(props, tag)
-	if i < 0 {
+	_, after, ok := strings.Cut(props, tag)
+	if !ok {
 		return false
 	}
-	rest := props[i+len(tag):]
-	if end := strings.IndexByte(rest, '>'); end >= 0 {
-		attrs := rest[:end]
+	rest := after
+	if before, _, ok := strings.Cut(rest, ">"); ok {
+		attrs := before
 		if strings.Contains(attrs, `w:val="0"`) || strings.Contains(attrs, `w:val="false"`) {
 			return false
 		}
@@ -548,11 +548,11 @@ func indexAny(s string, subs ...string) int {
 // leading angle bracket and *without* the closing one — `<dc:creator` — so that an
 // element carrying attributes is matched as readily as one that does not.
 func between(s, open, closing string) string {
-	i := strings.Index(s, open)
-	if i < 0 {
+	_, after, ok := strings.Cut(s, open)
+	if !ok {
 		return ""
 	}
-	rest := s[i+len(open):]
+	rest := after
 	gt := strings.IndexByte(rest, '>')
 	if gt < 0 {
 		return ""

@@ -103,7 +103,7 @@ func exifRows(tiff []byte) []finding.KV {
 		if base+count*12 > len(tiff) {
 			return
 		}
-		for i := 0; i < count; i++ {
+		for i := range count {
 			e := tiff[base+i*12 : base+i*12+12]
 			tag := ord.Uint16(e[0:2])
 			typ := ord.Uint16(e[2:4])

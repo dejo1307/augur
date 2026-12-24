@@ -50,7 +50,7 @@ func TestCBORRefusesUnboundedNesting(t *testing.T) {
 	// attempt to walk the stack down inside a tool people run on files they do
 	// not trust.
 	deep := make([]byte, 0, 1024)
-	for i := 0; i < 1024; i++ {
+	for range 1024 {
 		deep = append(deep, 0x81) // array of one
 	}
 	deep = append(deep, 0x01)

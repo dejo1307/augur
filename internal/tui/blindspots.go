@@ -101,7 +101,7 @@ func blindSpots() string {
 	for _, l := range limits {
 		b.WriteString(styWarn.Render("  ✗ " + l.name))
 		b.WriteString("\n")
-		for _, line := range strings.Split(l.why, "\n") {
+		for line := range strings.SplitSeq(l.why, "\n") {
 			b.WriteString(styFaint.Render("      " + line))
 			b.WriteString("\n")
 		}

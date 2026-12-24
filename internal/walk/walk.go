@@ -150,7 +150,7 @@ func gitFiles(ctx context.Context, root string) ([]string, error) {
 
 	seen := map[string]bool{}
 	var files []string
-	for _, name := range strings.Split(string(out), "\x00") {
+	for name := range strings.SplitSeq(string(out), "\x00") {
 		if name == "" {
 			continue
 		}

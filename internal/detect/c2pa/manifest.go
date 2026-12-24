@@ -296,8 +296,8 @@ func softwareAgent(v any) string {
 // pointer instead of the fact.
 func SourceType(uri string) string {
 	term := uri
-	if i := strings.LastIndex(uri, "/"); i >= 0 {
-		term = uri[i+1:]
+	if _, after, ok := strings.CutLast(uri, "/"); ok {
+		term = after
 	}
 	switch term {
 	case "trainedAlgorithmicMedia":
