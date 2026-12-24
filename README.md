@@ -234,6 +234,10 @@ Each finding names what loads the file and when, because "there is a hidden
 instruction here" only lands once you know the file goes into a model's context
 automatically.
 
+Symlinked files and directories are followed, as the agents follow them. A file
+reached by two paths is scanned once, and a link pointing back up the tree is
+ignored.
+
 Files are reported even when the agent that reads them is not installed — they
 arrive with a clone, and will be read by whoever does have it.
 

@@ -169,7 +169,7 @@ func TestDiscoverIgnoresDirectoriesMatchingAFilePattern(t *testing.T) {
 
 // A symlink loop inside an agent directory must not turn discovery into a walk
 // of the whole filesystem.
-func TestGlobDoesNotFollowSymlinks(t *testing.T) {
+func TestGlobTerminatesOnSymlinkLoop(t *testing.T) {
 	dir := t.TempDir()
 	deep := filepath.Join(dir, "a", "b")
 	if err := os.MkdirAll(deep, 0o755); err != nil {

@@ -1,7 +1,6 @@
 package agents
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -64,7 +63,7 @@ const maxMatches = 5000
 // file still arrives with a clone and will be read by whoever does have it.
 func Discover(roots Roots) []Install {
 	var out []Install
-	seen := map[string]bool{} // absolute path -> already attributed
+	seen := map[string]bool{} // resolved path -> already attributed
 
 	for _, agent := range Catalog() {
 		inst := Install{Agent: agent, Installed: installed(roots.Home, agent)}
@@ -78,10 +77,16 @@ func Discover(roots Roots) []Install {
 				continue
 			}
 			for _, p := range glob(root, src.Glob) {
-				if seen[p] {
+				// Keyed by target, so a file reached through a symlink as well as
+				// directly is scanned once.
+				target, err := filepath.EvalSymlinks(p)
+				if err != nil {
+					target = p
+				}
+				if seen[target] {
 					continue // first agent to claim a shared file keeps it
 				}
-				seen[p] = true
+				seen[target] = true
 				inst.Files = append(inst.Files, Found{
 					Agent: agent, Scope: src.Scope, Kind: src.Kind, Path: p, Why: src.Why,
 				})
@@ -112,10 +117,13 @@ func installed(home string, a Agent) bool {
 // skill lives at an unpredictable depth under .claude/plugins. Rather than take
 // a dependency for one operator, the pattern is matched segment by segment, with
 // `**` consuming any number of segments including none.
+//
+// Symlinks are followed, because agents follow them and dotfile managers create
+// them. A link back to an ancestor is not: see follow.
 func glob(root, pattern string) []string {
-	segments := strings.Split(pattern, "/")
-	var out []string
-	expand(root, segments, &out)
+	g := globber{visited: map[visit]bool{}}
+	g.expand(root, strings.Split(pattern, "/"))
+	out := g.out
 
 	sort.Strings(out)
 	if len(out) > maxMatches {
@@ -124,22 +132,41 @@ func glob(root, pattern string) []string {
 	return out
 }
 
-func expand(dir string, segments []string, out *[]string) {
-	if len(*out) >= maxMatches {
-		return
-	}
-	if len(segments) == 0 {
+type globber struct {
+	out     []string
+	visited map[visit]bool
+}
+
+// visit is a real directory at a given point in the pattern. Expanding each one
+// only once is what makes a cycle of symlinks terminate.
+type visit struct {
+	dir  string
+	left int
+}
+
+func (g *globber) expand(dir string, segments []string) {
+	if len(g.out) >= maxMatches || len(segments) == 0 {
 		return
 	}
 
 	head, rest := segments[0], segments[1:]
 
 	if head == "**" {
+		real, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			return
+		}
+		key := visit{real, len(segments)}
+		if g.visited[key] {
+			return
+		}
+		g.visited[key] = true
+
 		// Zero segments: try the remainder right here.
-		expand(dir, rest, out)
+		g.expand(dir, rest)
 		// One or more: recurse into every subdirectory, keeping `**` in play.
 		for _, e := range readDirs(dir) {
-			expand(filepath.Join(dir, e), segments, out)
+			g.expand(filepath.Join(dir, e), segments)
 		}
 		return
 	}
@@ -151,11 +178,11 @@ func expand(dir string, segments []string, out *[]string) {
 		next := filepath.Join(dir, head)
 		if len(rest) == 0 {
 			if isFile(next) {
-				*out = append(*out, next)
+				g.out = append(g.out, next)
 			}
 			return
 		}
-		expand(next, rest, out)
+		g.expand(next, rest)
 		return
 	}
 
@@ -170,13 +197,13 @@ func expand(dir string, segments []string, out *[]string) {
 		}
 		next := filepath.Join(dir, e.Name())
 		if len(rest) == 0 {
-			if !e.IsDir() {
-				*out = append(*out, next)
+			if isFile(next) {
+				g.out = append(g.out, next)
 			}
 			continue
 		}
-		if e.IsDir() {
-			expand(next, rest, out)
+		if e.IsDir() || follow(dir, e) {
+			g.expand(next, rest)
 		}
 	}
 }
@@ -196,12 +223,7 @@ func readDirs(dir string) []string {
 	}
 	var out []string
 	for _, e := range entries {
-		if !e.IsDir() || walk.SkipDir(e.Name()) {
-			continue
-		}
-		// Do not follow symlinks: an agent directory containing a link to / would
-		// otherwise turn discovery into a filesystem-wide walk.
-		if e.Type()&fs.ModeSymlink != 0 {
+		if walk.SkipDir(e.Name()) || (!e.IsDir() && !follow(dir, e)) {
 			continue
 		}
 		out = append(out, e.Name())
@@ -209,8 +231,37 @@ func readDirs(dir string) []string {
 	return out
 }
 
+// follow reports whether e is a symlink to a directory worth descending into.
+//
+// A link to the directory holding it, or to anything above that, is refused: it
+// is how one link to / or $HOME turns discovery into a filesystem-wide walk.
+//
+// shortcut: a link to a large unrelated tree is still walked in full; add a
+// depth or entry budget if discovery is ever slow on a real machine.
+func follow(dir string, e os.DirEntry) bool {
+	if e.Type()&os.ModeSymlink == 0 {
+		return false
+	}
+	link := filepath.Join(dir, e.Name())
+	if info, err := os.Stat(link); err != nil || !info.IsDir() {
+		return false
+	}
+	target, err := filepath.EvalSymlinks(link)
+	if err != nil {
+		return false
+	}
+	real, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(target, real)
+	// Outside target, so not an ancestor, when the way there starts by going up.
+	return err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// isFile reports whether p is a regular file, or a symlink to one.
 func isFile(p string) bool {
-	info, err := os.Lstat(p)
+	info, err := os.Stat(p)
 	return err == nil && info.Mode().IsRegular()
 }
 
