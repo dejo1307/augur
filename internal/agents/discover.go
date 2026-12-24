@@ -77,16 +77,9 @@ func Discover(roots Roots) []Install {
 				continue
 			}
 			for _, p := range glob(root, src.Glob) {
-				// Keyed by target, so a file reached through a symlink as well as
-				// directly is scanned once.
-				target, err := filepath.EvalSymlinks(p)
-				if err != nil {
-					target = p
-				}
-				if seen[target] {
+				if !claim(seen, p) {
 					continue // first agent to claim a shared file keeps it
 				}
-				seen[target] = true
 				inst.Files = append(inst.Files, Found{
 					Agent: agent, Scope: src.Scope, Kind: src.Kind, Path: p, Why: src.Why,
 				})
@@ -94,11 +87,30 @@ func Discover(roots Roots) []Install {
 		}
 
 		if inst.Installed || len(inst.Files) > 0 {
-			sort.Slice(inst.Files, func(i, j int) bool { return inst.Files[i].Path < inst.Files[j].Path })
 			out = append(out, inst)
 		}
 	}
+
+	followImports(roots.Home, out, seen)
+	for _, inst := range out {
+		sort.Slice(inst.Files, func(i, j int) bool { return inst.Files[i].Path < inst.Files[j].Path })
+	}
 	return out
+}
+
+// claim marks a file as attributed, reporting false if it already was. It is
+// keyed by target, so a file reached through a symlink as well as directly is
+// scanned once.
+func claim(seen map[string]bool, path string) bool {
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		target = path
+	}
+	if seen[target] {
+		return false
+	}
+	seen[target] = true
+	return true
 }
 
 // installed reports whether any of an agent's markers exist.

@@ -238,6 +238,9 @@ Symlinked files and directories are followed, as the agents follow them. A file
 reached by two paths is scanned once, and a link pointing back up the tree is
 ignored.
 
+Files an instruction file pulls in with `@path` are scanned too, up to five
+imports deep, since the model reads them as part of it.
+
 Files are reported even when the agent that reads them is not installed — they
 arrive with a clone, and will be read by whoever does have it.
 
