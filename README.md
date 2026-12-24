@@ -205,8 +205,9 @@ can remove exactly. Those findings are reported and left in place, and say so.
 all of them. It knows the conventional locations rather than asking for paths:
 `CLAUDE.md` and `AGENTS.md` (including nested ones, which load when work happens
 in their directory), Cursor rules, Copilot instructions, Windsurf and Cline
-rules, Codex and Gemini and OpenCode files, output styles, and the auto-memory
-loaded into context at the start of every session.
+rules, Codex and Gemini and OpenCode files, omp's `.omp` directories, profiles
+and plugins, the shared `.agent` and `.agents` directories, output styles, and
+the auto-memory loaded into context at the start of every session.
 
 Skills are covered as directories rather than as a single file. A `SKILL.md`
 routinely says "see `references/foo.md`" and the model goes and reads it, so

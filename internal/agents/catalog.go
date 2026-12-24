@@ -78,6 +78,12 @@ type Agent struct {
 func Catalog() []Agent {
 	return []Agent{
 		{
+			ID:      "omp",
+			Name:    "omp",
+			Markers: []string{".omp"},
+			Sources: ompSources(),
+		},
+		{
 			ID:      "claude-code",
 			Name:    "Claude Code",
 			Markers: []string{".claude"},
@@ -237,6 +243,13 @@ func Catalog() []Agent {
 			},
 		},
 		{
+			// Shared by several tools, so listed once here like AGENTS.md below.
+			ID:      "agent-dirs",
+			Name:    ".agent / .agents (cross-tool convention)",
+			Markers: []string{".agent", ".agents"},
+			Sources: agentDirSources(),
+		},
+		{
 			// AGENTS.md is a cross-tool convention rather than one product's file,
 			// so it is listed once here instead of under every agent that reads it.
 			// It has no installation marker: the file itself is the evidence.
@@ -249,4 +262,83 @@ func Catalog() []Agent {
 			},
 		},
 	}
+}
+
+// ompSources lists omp's native layout, which repeats under the default agent
+// directory, every named profile, and a project's .omp directory.
+//
+// Claude Code, Codex and the rest are listed by their own entries, including the
+// project files omp also reads from them.
+func ompSources() []Source {
+	var out []Source
+	for _, d := range []struct {
+		scope Scope
+		dir   string
+	}{
+		{Global, ".omp/agent"},
+		{Global, ".omp/profiles/*/agent"},
+		{Project, ".omp"},
+	} {
+		add := func(kind Kind, why string, globs ...string) {
+			for _, g := range globs {
+				out = append(out, Source{d.scope, kind, d.dir + "/" + g, why})
+			}
+		}
+		add(Instruction, "loaded into omp sessions",
+			"AGENTS.md", "RULES.md", "SYSTEM.md", "SYSTEM_TEMPLATE.md", "APPEND_SYSTEM.md",
+			"TITLE_SYSTEM.md", "WATCHDOG.md", "instructions/*.md")
+		add(Instruction, "skill instructions, loaded when the skill triggers",
+			"skills/**/*.md", "managed-skills/**/*.md")
+		add(Instruction, "rule, loaded always or when it matches", "rules/*.md", "rules/*.mdc")
+		add(Instruction, "subagent, command or prompt, loaded when invoked",
+			"agents/*.md", "commands/*.md", "prompts/*.md")
+		add(Config, "settings, MCP servers, language servers and advisors omp launches",
+			"config.yml", "config.yaml", "settings.json", "mcp.json", ".mcp.json",
+			"lsp.json", "lsp.yml", "lsp.yaml", "WATCHDOG.yml", "models.yml", "models.yaml")
+		add(Script, "code omp runs as a hook, tool or extension",
+			"hooks/pre/*", "hooks/post/*", "tools/**/*", "extensions/**/*.ts", "extensions/**/*.js")
+	}
+
+	// Installed plugins: marketplace installs, then npm ones, plain and scoped.
+	// The marketplace clones beside them are catalogues omp does not load.
+	for _, root := range []string{
+		".omp/plugins/cache/plugins/*",
+		".omp/plugins/node_modules/*",
+		".omp/plugins/node_modules/*/*",
+	} {
+		add := func(kind Kind, why string, globs ...string) {
+			for _, g := range globs {
+				out = append(out, Source{Global, kind, root + "/" + g, why})
+			}
+		}
+		add(Instruction, "installed plugin instructions",
+			"skills/**/*.md", "commands/**/*.md", "agents/*.md", "rules/*.md", "rules/*.mdc", "prompts/*.md")
+		add(Config, "MCP servers an installed plugin launches", "mcp.json", ".mcp.json")
+		add(Script, "code run by an installed plugin",
+			"skills/**/*.sh", "skills/**/*.py", "hooks/pre/*", "hooks/post/*", "tools/**/*")
+	}
+
+	return append(out, Source{Project, Config, "mcp.json", "MCP servers this project asks to launch"})
+}
+
+// agentDirSources lists the .agent and .agents directories.
+func agentDirSources() []Source {
+	var out []Source
+	for _, scope := range []Scope{Global, Project} {
+		for _, dir := range []string{".agent", ".agents"} {
+			for _, s := range []Source{
+				{scope, Instruction, "AGENTS.md", "read by several agents as instructions"},
+				{scope, Instruction, "skills/**/*.md", "skill instructions, loaded when the skill triggers"},
+				{scope, Script, "skills/**/*.sh", "script run by a skill"},
+				{scope, Script, "skills/**/*.py", "script run by a skill"},
+				{scope, Instruction, "rules/*.md", "rule, loaded always or when it matches"},
+				{scope, Instruction, "rules/*.mdc", "rule, loaded always or when it matches"},
+				{scope, Instruction, "commands/*.md", "commands, loaded when invoked"},
+			} {
+				s.Glob = dir + "/" + s.Glob
+				out = append(out, s)
+			}
+		}
+	}
+	return out
 }
