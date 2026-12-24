@@ -104,7 +104,10 @@ jobs:
           # Pinned rather than `latest`: with `latest` the linter is whatever
           # shipped that morning, so an unrelated PR can go red on a new check
           # its author never touched. Bump this deliberately.
-          version: v2.12.2
+          #
+          # It has to move with go.mod, though: golangci-lint refuses to run when
+          # it was built with an older Go minor than the one go.mod targets.
+          version: v2.15.0
 
   # ENFORCING. The architecture declared in enola-intent.yaml, graded against the
   # merge base.
