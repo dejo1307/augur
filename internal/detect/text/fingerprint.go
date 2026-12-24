@@ -2,7 +2,7 @@ package text
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -92,7 +92,7 @@ func (s *spread) alphabet() []rune {
 	for r := range s.runes {
 		out = append(out, r)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }
 
@@ -356,6 +356,6 @@ func sortedClasses(m map[runeinfo.Class]*spread) []runeinfo.Class {
 	for c := range m {
 		out = append(out, c)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }

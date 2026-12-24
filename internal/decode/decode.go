@@ -178,7 +178,7 @@ func decodeBits(run []rune, zero, one rune) ([]byte, bool) {
 	out := make([]byte, 0, len(bits)/8)
 	for i := 0; i < len(bits); i += 8 {
 		var b byte
-		for j := 0; j < 8; j++ {
+		for j := range 8 {
 			b = b<<1 | bits[i+j]
 		}
 		out = append(out, b)

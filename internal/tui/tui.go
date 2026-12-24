@@ -265,11 +265,11 @@ func (m Model) updateFindings(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "down", "j":
 		m.moveCursor(1)
 	case "pgup":
-		for i := 0; i < 10; i++ {
+		for range 10 {
 			m.moveCursor(-1)
 		}
 	case "pgdown":
-		for i := 0; i < 10; i++ {
+		for range 10 {
 			m.moveCursor(1)
 		}
 
@@ -365,13 +365,7 @@ func (m *Model) refreshDetail() {
 // ---------------------------------------------------------------------------
 
 func (m Model) listWidth() int {
-	w := m.width * 45 / 100
-	if w < 32 {
-		w = 32
-	}
-	if w > 60 {
-		w = 60
-	}
+	w := min(max(m.width*45/100, 32), 60)
 	return w
 }
 
@@ -382,28 +376,21 @@ func (m Model) listWidth() int {
 const paneChrome = 3
 
 func (m Model) detailWidth() int {
-	w := m.width - m.listWidth() - paneChrome - 2
-	if w < 20 {
-		w = 20
-	}
+	w := max(m.width-m.listWidth()-paneChrome-2, 20)
 	return w
 }
 
 // pickerHeight leaves room for the picker's own chrome: a title, the current
 // path, a rule and the help line.
 func (m Model) pickerHeight() int {
-	h := m.height - 7
-	if h < 5 {
-		h = 5
-	}
+	h := max(m.height-7, 5)
 	return h
 }
 
 func (m Model) bodyHeight() int {
-	h := m.height - 5 // header, rule, help
-	if h < 5 {
-		h = 5
-	}
+	h := max(
+		// header, rule, help
+		m.height-5, 5)
 	return h
 }
 
@@ -756,9 +743,9 @@ func wrap(s string, width int) string {
 		width = 12
 	}
 	var out []string
-	for _, para := range strings.Split(s, "\n") {
+	for para := range strings.SplitSeq(s, "\n") {
 		line := ""
-		for _, word := range strings.Fields(para) {
+		for word := range strings.FieldsSeq(para) {
 			// A word that cannot fit on a line of its own is broken up first,
 			// and its pieces are lines rather than words: joining them with a
 			// space would insert a space that is not in the text.

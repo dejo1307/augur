@@ -238,24 +238,19 @@ func scanTree(roots []string, opt treeOptions, stdout, stderr io.Writer) int {
 // the walk's size limit rather than by the size of the repository.
 func scanAll(paths []string, threshold finding.Severity) []report.TreeFile {
 	out := make([]report.TreeFile, len(paths))
-	workers := runtime.GOMAXPROCS(0)
-	if workers > len(paths) {
-		workers = len(paths)
-	}
+	workers := min(runtime.GOMAXPROCS(0), len(paths))
 	if workers < 1 {
 		return out
 	}
 
 	queue := make(chan int)
 	var wg sync.WaitGroup
-	for w := 0; w < workers; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range workers {
+		wg.Go(func() {
 			for i := range queue {
 				out[i] = scanOne(paths[i], threshold)
 			}
-		}()
+		})
 	}
 	for i := range paths {
 		queue <- i
@@ -529,7 +524,7 @@ func parseCategories(s string) (map[finding.Category]bool, error) {
 		known[c] = true
 	}
 	out := map[finding.Category]bool{}
-	for _, part := range strings.Split(s, ",") {
+	for part := range strings.SplitSeq(s, ",") {
 		c := finding.Category(strings.ToLower(strings.TrimSpace(part)))
 		if !known[c] {
 			return nil, fmt.Errorf("unknown category %q", part)

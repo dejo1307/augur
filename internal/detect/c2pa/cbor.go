@@ -126,7 +126,7 @@ func (d *cborDecoder) value(depth int) (any, error) {
 			return nil, err
 		}
 		out := make([]any, 0, n)
-		for i := 0; i < n; i++ {
+		for range n {
 			v, err := d.value(depth + 1)
 			if err != nil {
 				return nil, err
@@ -143,7 +143,7 @@ func (d *cborDecoder) value(depth int) (any, error) {
 			return nil, err
 		}
 		out := make(map[any]any, n)
-		for i := 0; i < n; i++ {
+		for range n {
 			k, err := d.value(depth + 1)
 			if err != nil {
 				return nil, err

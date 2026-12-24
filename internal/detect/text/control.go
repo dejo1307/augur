@@ -254,7 +254,7 @@ func describeCSI(e escape) (label, why string, sev finding.Severity) {
 // a given attribute. Parsed rather than substring-matched: "38" and "48" contain
 // "8" and mean something else entirely.
 func hasSGRParam(body string, want int) bool {
-	for _, p := range strings.Split(body, ";") {
+	for p := range strings.SplitSeq(body, ";") {
 		if p == "" {
 			continue
 		}

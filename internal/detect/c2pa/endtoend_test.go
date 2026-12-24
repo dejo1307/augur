@@ -181,10 +181,7 @@ func splitStore(store []byte) [][]byte {
 		if i > 0 {
 			payload = append(payload, store[0:8]...) // LBox and TBox, repeated
 		}
-		end := at + max
-		if end > len(store) {
-			end = len(store)
-		}
+		end := min(at+max, len(store))
 		payload = append(payload, store[at:end]...)
 		out = append(out, payload)
 		at = end
@@ -243,7 +240,7 @@ func TestCredentialInAnSVGIsFoundAndRemovable(t *testing.T) {
 	// The base64 length grows in steps of four, so the settle loop works on the
 	// encoded form rather than the store.
 	var store []byte
-	for pass := 0; pass < 8; pass++ {
+	for range 8 {
 		file, at := assemble(store)
 		next := c2pa.StoreFor(t, "Vector Tool", "trainedAlgorithmicMedia", file, at)
 		settled := len(next) == len(store)

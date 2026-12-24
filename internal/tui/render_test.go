@@ -21,7 +21,7 @@ const panel = 60
 
 func widest(rendered string) (int, string) {
 	worst, at := 0, ""
-	for _, line := range strings.Split(rendered, "\n") {
+	for line := range strings.SplitSeq(rendered, "\n") {
 		if w := lipgloss.Width(line); w > worst {
 			worst, at = w, line
 		}
