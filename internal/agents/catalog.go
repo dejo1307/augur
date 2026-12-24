@@ -304,7 +304,7 @@ func ompSources() []Source {
 	for _, root := range []string{
 		".omp/plugins/cache/plugins/*",
 		".omp/plugins/node_modules/*",
-		".omp/plugins/node_modules/*/*",
+		".omp/plugins/node_modules/@*/*",
 	} {
 		add := func(kind Kind, why string, globs ...string) {
 			for _, g := range globs {

@@ -32,7 +32,13 @@ func TestDiscoverFindsOmpFiles(t *testing.T) {
 		}
 	}
 
+	// An unscoped package's subdirectory is not a plugin of its own.
+	write(t, filepath.Join(r.Home, ".omp", "plugins", "node_modules", "pkg", "internal", "tools", "x.go"))
+
 	got := paths(Discover(r))
+	if contains(got, "internal/tools/x.go") {
+		t.Error("treated a package subdirectory as a scoped plugin")
+	}
 	for root, files := range want {
 		for _, f := range files {
 			if !contains(got, filepath.ToSlash(filepath.Join(filepath.Base(root), f))) {
